@@ -40,6 +40,19 @@ Ally FrameGen is portable. No installer is needed.
 
 In a game, try a slow camera turn. At **40 captured FPS**, the default **2X** mode aims for **80 FPS** on screen. Press **Alt + Page Up** to turn frame generation off, then again to compare.
 
+## Capture one game window (experimental)
+
+Quit any running copy with **Ctrl + Alt + Q**. Run **Start-Window-2X.cmd** next to the executable, or use `ally_fg.exe --capture window --mode 0`. Launching the EXE without a capture option keeps the original desktop mode.
+
+1. Focus an SDR game in windowed or borderless mode. Press **Ctrl + Alt + W** to select it. You can also choose **Select foreground window in 3s** from the tray and switch to your game.
+2. Move the game across your displays. The overlay follows the client area, including across monitor boundaries. Your chosen FPS mode stays the same. Displays with different refresh rates may show different numbers of frames.
+3. Switch away or minimize to pause. Return to resume. **Alt + Page Up** toggles frame generation without clearing the target.
+4. Press **Ctrl + Alt + W** on the same window to clear it, or on another window to switch. Closing the target clears the selection. The tray also offers **Clear window selection**.
+
+Check the tray tooltip and `ally-window.log` when using the launcher. Capture can pause if another window covers the game. Protected content, exclusive fullscreen and HDR are outside the supported scope. Window capture never falls back to the desktop. Mixed-GPU setups need further testing.
+
+The launcher respects `ALLY_FG_VITIS_EP` if you already use a standalone AMD provider. Set it to the full path of `onnxruntime_vitisai_ep.dll` in your current environment. Keep the other native libraries alongside that DLL.
+
 ## Uninstall
 
 1. If you enabled **BOOT**, turn it off in the app menu. You can also right-click the tray icon and uncheck **Start at Windows Boot**.
