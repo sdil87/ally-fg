@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ort_npu;
+mod ally_pad;
 
 use ort_npu::{NpuFlowEngine, DUALPYR_MODEL_FILES, ENC_H, ENC_W, OUT_H, OUT_HW, OUT_PACK_LEN, OUT_W};
 use std::collections::BTreeMap;
@@ -37,9 +38,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
 };
 use windows::Win32::UI::Input::XboxController::{
-    XInputGetState, XInputSetState, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_BACK,
+    XInputSetState, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_BACK,
     XINPUT_GAMEPAD_DPAD_DOWN, XINPUT_GAMEPAD_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_RIGHT,
-    XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_RIGHT_THUMB, XINPUT_GAMEPAD_START, XINPUT_STATE,
+    XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_RIGHT_THUMB, XINPUT_GAMEPAD_START,
     XINPUT_VIBRATION,
 };
 use windows::Win32::UI::Shell::{
@@ -110,6 +111,14 @@ struct ParamsCB {
 
 unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
+        WM_INPUT => {
+            ally_pad::input(lparam);
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_INPUT_DEVICE_CHANGE => {
+            ally_pad::reset();
+            LRESULT(0)
+        }
         WM_NCHITTEST => LRESULT(HTTRANSPARENT as isize),
         WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
         WM_SETCURSOR => {
@@ -854,6 +863,7 @@ fn main() {
 
     // 3. Create Borderless Topmost Flip-Model SwapChain (VRR/ALLOW_TEARING)
     let hwnd = create_overlay_hwnd(width as i32, height as i32);
+    ally_pad::register(hwnd);
     add_tray_icon(hwnd);
     let (swap_chain, mut rtv_back, sc_flags, present_flags) = unsafe {
         let dxgi_dev: IDXGIDevice = device.cast().unwrap();
@@ -1225,9 +1235,7 @@ fn main() {
         }
 
         unsafe {
-            let mut st = XINPUT_STATE::default();
-            if XInputGetState(0, &mut st) == 0 {
-                let btns = st.Gamepad.wButtons.0;
+            if let Some(btns) = ally_pad::buttons() {
                 let back  = (btns & XINPUT_GAMEPAD_BACK.0) != 0;
                 let start = (btns & XINPUT_GAMEPAD_START.0) != 0;
                 let r3    = (btns & XINPUT_GAMEPAD_RIGHT_THUMB.0) != 0;
